@@ -1,0 +1,76 @@
+diff --git a/src/misc/macros.cxx b/src/misc/macros.cxx
+index f01c5a51..75963a75 100644
+--- a/src/misc/macros.cxx
++++ b/src/misc/macros.cxx
+@@ -3419,6 +3419,60 @@ static void pHS(std::string &s, size_t &i, size_t endbracket)
+ }
+ 
+ 
++
++// ---------------------------------------------------------------------
++// W1F batch-pipeline macros (qso-resolver).
++//
++// Stock fldigi reaches the Generate and Playback WAV paths only through
++// a file-chooser dialog, which cannot be driven headlessly.  These four
++// macros expose the same startGenerate/stopGenerate/startPlayback/
++// stopPlayback calls with an explicit filename, so an unattended batch
++// run can encode text to a WAV and decode a WAV back to text.
++//
++// The macro names match those added by Daniel Araujo Miranda in
++// github.com/mirandadam/fldigi (MIT, 2018), so scripts written against
++// that fork work here.  The implementation below is written against
++// fldigi 4.2.03 and calls only existing public SoundBase methods.
++// ---------------------------------------------------------------------
++
++// <WAV_TXGENERATE:filename>
++static void pWAV_TXGENERATE(std::string &s, size_t &i, size_t endbracket)
++{
++	std::string fname = s.substr(i + 16, endbracket - i - 16);
++	substitute(s, i, endbracket, "");
++	if (fname.empty() || !TXscard) return;
++	TXscard->stopGenerate();
++	if (!TXscard->startGenerate(fname, SF_FORMAT_WAV | SF_FORMAT_PCM_16))
++		LOG_ERROR("WAV_TXGENERATE could not open %s", fname.c_str());
++}
++
++// <WAV_STOP_TXGENERATE>
++static void pWAV_STOP_TXGENERATE(std::string &s, size_t &i, size_t endbracket)
++{
++	substitute(s, i, endbracket, "");
++	if (TXscard) TXscard->stopGenerate();
++}
++
++// <WAV_PLAYBACK:filename>
++static void pWAV_PLAYBACK(std::string &s, size_t &i, size_t endbracket)
++{
++	std::string fname = s.substr(i + 14, endbracket - i - 14);
++	substitute(s, i, endbracket, "");
++	if (fname.empty() || !RXscard) return;
++	RXscard->stopPlayback();
++	progdefaults.loop_playback = false;
++	if (RXscard->startPlayback(fname, SF_FORMAT_WAV | SF_FORMAT_PCM_16))
++		LOG_ERROR("WAV_PLAYBACK could not open %s", fname.c_str());
++}
++
++// <WAV_STOP_PLAYBACK>
++static void pWAV_STOP_PLAYBACK(std::string &s, size_t &i, size_t endbracket)
++{
++	substitute(s, i, endbracket, "");
++	bHighSpeed = false;
++	if (RXscard) RXscard->stopPlayback();
++}
++
+ static void pLOCK(std::string &s, size_t &i, size_t endbracket)
+ {
+ 	if (within_exec) {
+@@ -4985,6 +5039,10 @@ static const MTAGS mtags[] = {
+ 	{"<CPS_STRING:",pCPS_STRING},
+ 	{"<CPS_TEST",	pCPS_TEST},
+ 
++	{"<WAV_TXGENERATE:",		pWAV_TXGENERATE},
++	{"<WAV_STOP_TXGENERATE",	pWAV_STOP_TXGENERATE},
++	{"<WAV_PLAYBACK:",			pWAV_PLAYBACK},
++	{"<WAV_STOP_PLAYBACK",		pWAV_STOP_PLAYBACK},
+ 	{"<WAV_FILE:",	pWAV_FILE},
+ 	{"<WAV_N:",		pWAV_N},
+ 	{"<WAV_STRING:",pWAV_STRING},

@@ -154,6 +154,12 @@ patch -p1 < /path/to/fldigi-mcp/patches/fldigi-4.2.13-browser-xmlrpc.patch
 ./configure --prefix=$HOME/.local/fldigi && make -j8 && make install
 ```
 
+A third patch, `patches/fldigi-4.2.13-w1f-batch-macros.patch` (touches only `macros.cxx`,
+independent of the other two), adds four macros for unattended WAV work: `<WAV_TXGENERATE:file>`,
+`<WAV_STOP_TXGENERATE>`, `<WAV_PLAYBACK:file>` and `<WAV_STOP_PLAYBACK>`. Stock fldigi reaches
+these paths only through a file dialog. The names match the mirandadam/fldigi fork (MIT, 2018).
+No fldigi-mcp tool needs it.
+
 ## Tools
 
 Each tool is one permission and takes an `operation` argument, so e.g. "change
